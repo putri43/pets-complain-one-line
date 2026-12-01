@@ -7,14 +7,28 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const LINE =
-  "I knocked your glass off the table to test gravity. It works. You're welcome for the science lesson.";
-
 // Hard gate from the competition rules: the entry must be 1-140 UTF-8
 // characters. Refuse to write anything invalid rather than risk a 0.
-if (LINE.length < 1 || LINE.length > 140 || LINE.trim().length === 0) {
-  throw new Error(`line is ${LINE.length} chars, outside the 1-140 gate`);
+// Returns the line unchanged when it passes, so callers keep one
+// canonical validation path instead of inlining the range check.
+function assertWithinGate(line, min = 1, max = 140) {
+  const reason =
+    line.trim().length === 0
+      ? "blank after trimming"
+      : line.length < min
+        ? `too short (${line.length} chars, minimum ${min})`
+        : line.length > max
+          ? `too long (${line.length} chars, maximum ${max})`
+          : null;
+  if (reason !== null) {
+    throw new Error(`entry line rejected by ${min}-${max} char gate: ${reason}`);
+  }
+  return line;
 }
+
+const LINE = assertWithinGate(
+  "I knocked your glass off the table to test gravity. It works. You're welcome for the science lesson.",
+);
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 mkdirSync(outDir, { recursive: true });
